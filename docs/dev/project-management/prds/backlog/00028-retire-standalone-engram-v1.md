@@ -1,7 +1,7 @@
 ---
 default_model: opus
 model_tier_rationale: Retirement edits active distribution and CI after checking a cross-repository compatibility contract.
-eligibility: "gh api --silent 'repos/buvis/gems/contents/docs/dev/project-management/prds/done/00199-engram-port-benchmark-v1.md?ref=master' && gh api --silent 'repos/buvis/gems/contents/docs/dev/project-management/meta/engram-cutover-verification.md?ref=master' && gh api --silent 'repos/buvis/gems/contents/docs/dev/project-management/meta/engram-benchmark-verification.md?ref=master'"
+eligibility: "gh api --silent 'repos/buvis/gems/contents/docs/dev/project-management/prds/done/00199-engram-port-benchmark-v1.md?ref=master' && gh api -H 'Accept: application/vnd.github.raw' 'repos/buvis/gems/contents/docs/dev/project-management/meta/engram-cutover-verification.md?ref=master' | grep -qx 'production_cutover: passed' && gh api -H 'Accept: application/vnd.github.raw' 'repos/buvis/gems/contents/docs/dev/project-management/meta/engram-benchmark-verification.md?ref=master' | grep -qx 'real_machine_bench: passed'"
 ---
 
 # Engram port Phase 6: retire standalone Engram
@@ -43,6 +43,7 @@ Engram users, agent integration maintainers, and maintainers of the archived eva
 - **Inputs**: The last runnable Git revision and the verified migration evidence.
 - **Outputs**: A README directing users to buvis-gems[engram] and locating archived eval and project history.
 - **Behavior**: Re-check the tracked product/test inventory, outstanding changes and archive paths. Record the exact runnable Git revision before editing. Remove the standalone package and command metadata with the retired product code. Keep eval and project history in place and explain how to read or replay them from the preserved revision. Leave machine files alone.
+- **Which revision**: The parity baseline is commit e413696. The Gems port, its golden fixtures and the production DB's chunk cache keys all come from that commit with tree-sitter 0.26.1 and tree-sitter-language-pack 1.25.2. Master moved to tree-sitter-language-pack 1.28.0 in commit b9efd5a, which the port never tested. Tag commit e413696 as `standalone-final` and name it in the README as the revision to replay. Mention the later dependency-only commits separately. `uv tool install` ignores `uv.lock`, so the README's replay command installs from the tag with explicit pins for those three packages.
 
 ### Capability: Archive validation
 
@@ -122,7 +123,7 @@ docs/dev/project-management/meta/engram-retirement-verification.md  # Archive va
 
 **Tasks**:
 
-- [ ] Prepare archive tree and README. Premise: the Phase 0 evidence still holds, the pre-retirement revision reaches the old product and tests, and the target tree contains no unpublished user changes. Re-check immediately before editing and stop on drift (depends on: Phase 0) - Acceptance: `git cat-file` resolves the recorded old source and test revision, active standalone package metadata is gone, and `git diff --exit-code` against the pre-retirement revision reports no changes under eval or in retained project history outside this PRD and its evidence.
+- [ ] Prepare archive tree and README. Premise: the Phase 0 evidence still holds, the pre-retirement revision reaches the old product and tests, and the target tree contains no unpublished user changes. Re-check immediately before editing and stop on drift (depends on: Phase 0) - Acceptance: the tag `standalone-final` points at commit e413696 and is pushed. In a temporary worktree of that tag, `uv sync --locked` and `uv run pytest -q --ignore=eval` pass, and the result is recorded in the evidence file. Active standalone package metadata is gone, and `git diff --exit-code` against the pre-retirement revision reports no changes under eval or in retained project history outside this PRD and its evidence.
 
 **Exit Criteria**: The archive explains how to install Gems and locate preserved evidence.
 
@@ -152,6 +153,13 @@ docs/dev/project-management/meta/engram-retirement-verification.md  # Archive va
 ## Retained retirement criteria
 
 The following checklist is reproduced verbatim from the Gems plan. Its Gems settings symbols are prerequisites supplied by Phase 2.
+
+Evidence for rows that cannot be read literally (review of 2026-11-29, Gems `docs/dev/project-management/reviews/engram-port-backlog-review-2026-11-29.md`):
+
+- "`~/.local/share/engram/` ... same file list and DB SHA-256 as before Phase 4": the DB changes in normal use after the cutover. The evidence is the before/after hash and file list in Gems `meta/engram-cutover-verification.md`, taken around the read-only status probe. Never compare against the live DB at retirement time.
+- "Every consumer ... points at `new reference`": rows whose new reference is "unchanged" pass as they are. Check only the rows that change: the install (`~/.local/bin/engram` owned by buvis-gems), the agent-skills review-work-completion fallback sentence and the agent-plugins engram README install line.
+- Contract rows (`query` through `memory migrate`): the evidence is the matching case in Gems `tests/tools/engram/fixtures/cli_contract.json`, whose header records source commit e413696, plus its passing CI run.
+- "`engram bench` runs on this machine ...": the evidence is the line `real_machine_bench: passed` in Gems `meta/engram-benchmark-verification.md`.
 
 ```markdown
 | row | classification | reason | code-only |
