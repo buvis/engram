@@ -661,6 +661,9 @@ def _embed_batch(
 
 
 def embed(texts: list[str], entry: EmbeddingEntry) -> list[Vector]:
+    # The server is deliberately left running (detached via start_new_session),
+    # so the next query does not reload the model. Stop it by hand after a
+    # llama.cpp upgrade, or it keeps serving from the old binary.
     lease = ensure_served(entry)
     max_chars = _max_chars_for(entry)
 
