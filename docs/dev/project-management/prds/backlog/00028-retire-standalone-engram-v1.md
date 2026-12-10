@@ -6,7 +6,7 @@ eligibility: "gh api --silent 'repos/buvis/gems/contents/docs/dev/project-manage
 
 # Engram port Phase 6: retire standalone Engram
 
-Source: [Gems Engram retirement plan](https://github.com/buvis/gems/blob/master/docs/dev/project-management/discovery/00161-engram-port-plan.md#retirement) and Gems PRD 00199 (Phase 5).
+Source: [Gems Engram retirement plan](https://github.com/buvis/gems/blob/master/docs/dev/project-management/discovery/00163-engram-port-plan.md#retirement) and Gems PRD 00199 (Phase 5).
 
 ## Overview
 
@@ -43,7 +43,7 @@ Engram users, agent integration maintainers, and maintainers of the archived eva
 - **Inputs**: The last runnable Git revision and the verified migration evidence.
 - **Outputs**: A README directing users to buvis-gems[engram] and locating archived eval and project history.
 - **Behavior**: Re-check the tracked product/test inventory, outstanding changes and archive paths. Record the exact runnable Git revision before editing. Remove the standalone package and command metadata with the retired product code. Keep eval and project history in place and explain how to read or replay them from the preserved revision. Leave machine files alone.
-- **Which revision**: The parity baseline is commit e413696. The Gems port, its golden fixtures and the production DB's chunk cache keys all come from that commit with tree-sitter 0.26.1 and tree-sitter-language-pack 1.25.2. Master moved to tree-sitter-language-pack 1.28.0 in commit b9efd5a, which the port never tested. Tag commit e413696 as `standalone-final` and name it in the README as the revision to replay. Mention the later dependency-only commits separately. `uv tool install` ignores `uv.lock`, so the README's replay command installs from the tag with explicit pins for those three packages.
+- **Which revision**: The parity baseline is commit e413696. The Gems port, its golden fixtures and the production DB's chunk cache keys all come from that commit with tree-sitter 0.26.1, tree-sitter-language-pack 1.25.2 and sqlite-vec 0.1.9. Master moved to tree-sitter-language-pack 1.28.0 in commit b9efd5a, which the port never tested. Tag commit e413696 as `standalone-final` and name it in the README as the revision to replay. Mention the later dependency-only commits separately. `uv tool install` ignores `uv.lock`, so the README's replay command installs from the tag with explicit pins `tree-sitter==0.26.1`, `tree-sitter-language-pack==1.25.2` and `sqlite-vec==0.1.9`.
 
 ### Capability: Archive validation
 
@@ -123,7 +123,7 @@ docs/dev/project-management/meta/engram-retirement-verification.md  # Archive va
 
 **Tasks**:
 
-- [ ] Prepare archive tree and README. Premise: the Phase 0 evidence still holds, the pre-retirement revision reaches the old product and tests, and the target tree contains no unpublished user changes. Re-check immediately before editing and stop on drift (depends on: Phase 0) - Acceptance: the tag `standalone-final` points at commit e413696 and is pushed. In a temporary worktree of that tag, `uv sync --locked` and `uv run pytest -q --ignore=eval` pass, and the result is recorded in the evidence file. Active standalone package metadata is gone, and `git diff --exit-code` against the pre-retirement revision reports no changes under eval or in retained project history outside this PRD and its evidence.
+- [ ] Prepare archive tree and README. Premise: the Phase 0 evidence still holds, the pre-retirement revision reaches the old product and tests, and the target tree contains no unpublished user changes. Re-check immediately before editing and stop on drift (depends on: Phase 0) - Acceptance: the tag `standalone-final` points at commit e413696 and is pushed. In a temporary worktree of that tag, `uv sync --locked` and `uv run pytest -q --ignore=eval` pass, and the result is recorded in the evidence file. Active standalone package metadata is gone, and `git diff --exit-code --diff-filter=DMR <base> -- eval docs/dev/project-management ':(exclude)docs/dev/project-management/prds' ':(exclude)docs/dev/project-management/autopilot' ':(exclude)docs/dev/project-management/meta/project-capsule.md'` reports nothing, where <base> is the master commit recorded in the evidence file before the first retirement edit.
 
 **Exit Criteria**: The archive explains how to install Gems and locate preserved evidence.
 
