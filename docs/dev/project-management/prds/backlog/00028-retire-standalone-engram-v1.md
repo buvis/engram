@@ -1,7 +1,7 @@
 ---
 default_model: opus
 model_tier_rationale: Retirement edits active distribution and CI after checking a cross-repository compatibility contract.
-eligibility: "gh api --silent 'repos/buvis/gems/contents/docs/dev/project-management/prds/done/00199-engram-port-benchmark-v1.md?ref=master' && gh api -H 'Accept: application/vnd.github.raw' 'repos/buvis/gems/contents/docs/dev/project-management/meta/engram-cutover-verification.md?ref=master' | grep -qx 'production_cutover: passed' && gh api -H 'Accept: application/vnd.github.raw' 'repos/buvis/gems/contents/docs/dev/project-management/meta/engram-benchmark-verification.md?ref=master' | grep -qx 'real_machine_bench: passed'"
+eligibility: "gh api --silent 'repos/buvis/gems/contents/docs/dev/project-management/prds/done/00199-engram-port-benchmark-v1.md?ref=master' && gh api -H 'Accept: application/vnd.github.raw' 'repos/buvis/gems/contents/docs/dev/project-management/meta/engram-cutover-verification.md?ref=master' | grep -qx 'production_cutover: passed' && gh api -H 'Accept: application/vnd.github.raw' 'repos/buvis/gems/contents/docs/dev/project-management/meta/engram-benchmark-verification.md?ref=master' | grep -qx 'real_machine_bench: passed' && gh api repos/buvis/engram --jq .archived | grep -qx false"
 ---
 
 # Engram port Phase 6: retire standalone Engram
@@ -21,7 +21,7 @@ Engram users, agent integration maintainers, and maintainers of the archived eva
 ### Success Metrics
 
 - Every retained retirement check has evidence from the installed Gems version and the relevant repos.
-- The standalone retirement branch passes CI. The default landing page points to Gems and identifies the last runnable standalone revision.
+- The retirement branch `feature/retire-standalone-engram` passes CI, and its README points to Gems and identifies the last runnable standalone revision.
 - The eval artifacts and project history are preserved. No retirement task mutates the production data directory.
 
 ## Functional Decomposition
@@ -33,7 +33,7 @@ Engram users, agent integration maintainers, and maintainers of the archived eva
 - **Description**: Prove every item in the retained retirement checklist before removing active product files.
 - **Inputs**: Gems Phase 5 on master, recorded Phase 4 and Phase 5 operational evidence, pinned consumer tests and the currently installed executable provenance.
 - **Outputs**: Retirement evidence with commit hashes, CI runs and checked contract rows.
-- **Behavior**: Re-check that Phase 5 is done on Gems master, the installed executable is owned by Gems, all consumer references moved and DB preservation checks passed. A failed premise stops retirement and is recorded with evidence. Use the Phase 4 hash record for the historical comparison. Keep production data untouched.
+- **Behavior**: Re-check that Phase 5 is done on Gems master, the installed executable is owned by Gems, all consumer references moved and DB preservation checks passed. A failed premise stops retirement and is recorded with evidence. Use the Phase 4 hash record for the historical comparison. Keep production data untouched: never open the live production DB.
 
 ### Capability: Standalone archive tree
 
@@ -50,9 +50,9 @@ Engram users, agent integration maintainers, and maintainers of the archived eva
 #### Feature: Verify and hand off archival
 
 - **Description**: Validate the retirement tree and prepare the irreversible repository archive action.
-- **Inputs**: Retirement branch, README and tracked evidence.
-- **Outputs**: Green CI, a reviewable archive candidate and the explicit approval handoff for GitHub archiving.
-- **Behavior**: Retire standalone product CI and keep a check that verifies the archive pointers and retained artifacts. Re-check the branch against the checklist. The GitHub archive action remains a separate attended step with explicit approval.
+- **Inputs**: Retirement branch `feature/retire-standalone-engram`, README and tracked evidence.
+- **Outputs**: Green CI on the retirement branch, a reviewable archive candidate, and an attended hand-off in the evidence file: merge the branch to `master` (the default landing page then points to Gems), then archive the GitHub repo after a separate explicit approval.
+- **Behavior**: Replace the standalone product CI in `.github/workflows/test.yml` with the inline archive check that the Phase 2 task names. Push the retirement branch, dispatch CI on it and record the run URL in the evidence file. The loop never merges the branch to `master`. Re-check the branch against the checklist. The GitHub archive action remains a separate attended step with explicit approval. Known limit: once the GitHub repo is archived, Actions stop running, so the archive check guards the tree only until then.
 
 ## Structural Decomposition
 
@@ -89,7 +89,7 @@ docs/dev/project-management/meta/engram-retirement-verification.md  # Archive va
 
 - **Maps to capability**: Archive validation
 - **Responsibility**: Make retirement verifiable and prepare the separate hosting handoff.
-- **Exports**: Passing archive CI and the attended GitHub archive step.
+- **Exports**: The inline archive check in `.github/workflows/test.yml`, passing CI on the retirement branch, and the attended merge and GitHub archive hand-off.
 
 ## Dependency Graph
 
@@ -113,7 +113,7 @@ docs/dev/project-management/meta/engram-retirement-verification.md  # Archive va
 
 **Tasks**:
 
-- [ ] Verify the retained retirement checklist against current Gems and consumer evidence (no deps) - Acceptance: the named report contains a commit or run reference for all applicable landed checks; a failed prerequisite records the blocker and stops the next phase.
+- [ ] Create the retirement branch, then verify the retained retirement checklist against current Gems and consumer evidence in `docs/dev/project-management/meta/engram-retirement-verification.md`. Premise: `gh api repos/buvis/engram --jq .archived` prints `false`; if it does not, record the blocker and stop (no deps) - Acceptance: `git switch -c feature/retire-standalone-engram` ran on `master` before the evidence file was created, `git branch --show-current` prints `feature/retire-standalone-engram`, and the evidence file records the branch start commit as `<base>`. All later commits of this PRD land on that branch. The evidence file holds a commit or run reference for every checklist row in `## Retained retirement criteria`, from the sources that section's evidence bullets name, except the CI row and the README row, which Phase 2 records. A failed prerequisite records the blocker and stops the next phase.
 
 **Exit Criteria**: The operational evidence verifies cutover, the benchmark and executable ownership.
 
@@ -133,7 +133,7 @@ docs/dev/project-management/meta/engram-retirement-verification.md  # Archive va
 
 **Tasks**:
 
-- [ ] Replace the standalone CI test entry with an archive integrity check and record the branch evidence (depends on: Phase 1) - Acceptance: required CI passes on the retirement branch, archived roots remain tracked, and README names Gems and the runnable revision.
+- [ ] Replace the standalone CI job in `.github/workflows/test.yml` with an inline archive check, push the retirement branch, run CI on it and write the attended hand-off. Premise: if `gh workflow run` is refused, stop and report; use no workaround (depends on: Phase 1) - Acceptance: `.github/workflows/test.yml` keeps its workflow_dispatch trigger, and its one job runs these commands after checkout: `git ls-files --error-unmatch eval/goldset.yaml eval/sources.json docs/dev/project-management/prds/done/00001-engram-core-v1.md`, `grep -qF 'buvis-gems[engram]' README.md`, `grep -qF 'standalone-final' README.md` and `grep -qF 'e413696' README.md`. `git push origin feature/retire-standalone-engram` succeeds. `gh workflow run test.yml --ref feature/retire-standalone-engram` dispatches a run. When the run is listed, `gh run list --workflow test.yml --branch feature/retire-standalone-engram --limit 1 --json databaseId --jq '.[0].databaseId'` prints its id, and `gh run watch <id> --exit-status` exits 0. The evidence file records the run URL (CI row) and the README check result (README row). It ends with a numbered attended hand-off: 1. Merge `feature/retire-standalone-engram` to `master`. 2. Check that the default landing page of `buvis/engram` points to Gems. 3. Archive the GitHub repo only after a separate explicit approval.
 
 **Exit Criteria**: The retirement candidate can be reviewed without a live store or tool change. GitHub archiving requires a separate explicit approval.
 
@@ -160,6 +160,12 @@ Evidence for rows that cannot be read literally (review of 2026-11-29, Gems `doc
 - "Every consumer ... points at `new reference`": rows whose new reference is "unchanged" pass as they are. Check only the rows that change: the install (`~/.local/bin/engram` owned by buvis-gems), the agent-skills review-work-completion fallback sentence and the agent-plugins engram README install line.
 - Contract rows (`query` through `memory migrate`): the evidence is the matching case in Gems `tests/tools/engram/fixtures/cli_contract.json`, whose header records source commit e413696, plus its passing CI run.
 - "`engram bench` runs on this machine ...": the evidence is the line `real_machine_bench: passed` in Gems `meta/engram-benchmark-verification.md`.
+
+Evidence for the remaining rows (backlog review of 2026-12-10):
+
+- Suite rows ("Corpora, registry, attribution and worktree resolution", "Code chunking", "Embedding server lifecycle"): the evidence is the passing Gems master CI run (run URL and commit).
+- The two production-DB rows ("Empty-code cache migration ... `empty_sources` unchanged" and "Store ports cleanly: the production DB opens ..."): the evidence is the results recorded in Gems `meta/engram-cutover-verification.md` (the read-only status probe, no rebuild, unchanged DB SHA-256). This PRD never opens the live production DB.
+- "CI is green on the branch ..." and "The engram repo README says it is archived ...": Phase 2 records these two rows, from the CI run on `feature/retire-standalone-engram` and its README check. Phase 0 does not.
 
 ```markdown
 | row | classification | reason | code-only |

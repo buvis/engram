@@ -1,6 +1,6 @@
 # Backlog review - engram - 2026-12-10
 
-Verdict: NO-GO (4 Blocking open)
+Verdict: GO (0 Blocking open; Blocking 1-3 closed in the apply pass and Blocking 4-7 in the decision walk, see "Decisions applied"). 00028 still waits on its `eligibility` check.
 
 Mode: report-only. Steps 8-9 (interactive resolution, apply pass) did not run. No PRD was edited.
 
@@ -111,3 +111,14 @@ Apply pass of 2026-12-10 (text fixes that need no user decision). The report-onl
 - Blocking 7 [00028] early GitHub archive in Gems 00198 step 12: deferred. Needs the user (Question 2).
 
 Re-run after the edits: `ground_prd.py` gives 1 row, `ok`, 0 blocking, 0 unverified. `check_links.py` gives 7 rows for the PRD (lines 4, 9, 62, 72, 157). All are Gems paths or the evidence file that the PRD creates; the script does not resolve them. The line 9 row now names `00163-engram-port-plan.md`, which exists in Gems.
+
+### Decision walk 2026-12-10
+
+The user decided Blocking 4-7; this pass applied the decisions to `00028-retire-standalone-engram-v1.md` and to Gems 00198 step 12. 00028 is now READY.
+
+- D6, Blocking 4 [00028] CI and merge: applied. Branch `feature/retire-standalone-engram`: the installed autopilot 0.10.0 loop works on the checked-out branch and names no per-PRD branch (only `fast-track/<item>` park branches and wave lanes). Phase 0 creates the branch before the evidence file, so `<base>` precedes it. Phase 2 pushes the branch, runs `gh workflow run test.yml --ref feature/retire-standalone-engram`, reads the id with `gh run list --workflow test.yml --branch feature/retire-standalone-engram --limit 1 --json databaseId --jq '.[0].databaseId'`, runs `gh run watch <id> --exit-status` and records the run URL; a refused `gh workflow run` stops the task with no workaround. The landing-page metric moved to the attended hand-off at the end of the evidence file (merge to `master`, check the landing page, archive after separate approval). Verified: `test.yml` has `workflow_dispatch` (l.8), and the new acceptance requires the workflow to keep it.
+- D7, Blocking 5 [00028] archive check: applied. The Phase 2 Acceptance names the inline commands for `.github/workflows/test.yml`: `git ls-files --error-unmatch eval/goldset.yaml eval/sources.json docs/dev/project-management/prds/done/00001-engram-core-v1.md` and `grep -qF` for `buvis-gems[engram]`, `standalone-final` and `e413696` in `README.md`. `grep` over `rg`: today's workflow installs ripgrep only for the product suite that this job replaces. `test.yml` was already in the tree; the Archive validation Module now exports the check. The known limit (Actions stop once the GitHub repo is archived) is in the Feature Behavior. Verified: the three files are tracked on master.
+- D8, Blocking 6 [00028] evidence: applied. The Phase 0 task names the evidence file `meta/engram-retirement-verification.md` by its full repo path. New evidence bullets: suite rows use the passing Gems master CI run; the two production-DB rows cite Gems `meta/engram-cutover-verification.md`, and the PRD says the live DB is never opened; Phase 2 records the CI and README rows. The cutover file does not exist yet on Gems `master` or `origin/master` (local refs); `eligibility` already tests it, so nothing was added to the chain.
+- D9, Blocking 7 [00028] order with Gems: applied. `eligibility` now ends with `&& gh api repos/buvis/engram --jq .archived | grep -qx false`; autopilot 0.10.0 `cli/eligibility.py` runs the string with `subprocess.run(..., shell=True)`, so the pipe works. The Phase 0 task carries the same premise. Gems 00198 step 12 now archives the repo only after Engram PRD 00028 is done; `feature/bim-naive-timezone` does not change that file.
+
+Re-run after the walk: `ground_prd.py` gives 7 rows, all `ok`, 0 blocking, 0 unverified. One `unresolved` row (`workflow_dispatch`: the checker's `rg` skips `.github/`) was fixed by dropping the backticks. `check_links.py` gives 8 rows for the PRD; the new one (l.116) is the evidence file that the PRD creates.
